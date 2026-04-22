@@ -1,0 +1,1165 @@
+-- 4. Implementați în Oracle diagrama conceptuală realizată: definiți toate tabelele, adăugând toate
+-- constrângerile de integritate necesare (chei primare, cheile externe etc).
+
+-- CREAREA SECVENȚELOR CE VOR FI UTILIZATE ÎN CREAREA TABELELOR ȘI ÎN ÎNREGISTRĂRILE ULTERIOARE
+
+CREATE SEQUENCE seq_id_produs
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_categorie
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_furnizor
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_client
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_angajat
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_comanda
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_plata
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_livrare
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+CREATE SEQUENCE seq_id_aprovizionare
+START WITH 1
+INCREMENT BY 1
+MINVALUE 1
+MAXVALUE 999999999
+NOCYCLE
+NOCACHE;
+
+-- CREAREA TABELELOR
+
+-- Tabela CATEGORIE
+
+CREATE TABLE CATEGORIE (
+    id_categorie INT DEFAULT seq_id_categorie.nextval PRIMARY KEY,
+    nume VARCHAR(50) UNIQUE NOT NULL
+);
+
+-- Tabela FURNIZOR
+
+CREATE TABLE FURNIZOR (
+  id_furnizor INT DEFAULT seq_id_furnizor.nextval PRIMARY KEY,
+  nume_firma VARCHAR(50) NOT NULL,
+  email VARCHAR(100) UNIQUE NOT NULL,
+  telefon VARCHAR(15) NOT NULL,
+  tara VARCHAR(30)
+);
+
+-- Tabela PRODUS
+
+CREATE TABLE PRODUS (
+    id_produs INT DEFAULT seq_id_produs.nextval PRIMARY KEY,
+    nume VARCHAR(50) NOT NULL,
+    pret NUMBER(8,2) NOT NULL,
+    tip VARCHAR(20) NOT NULL CHECK (tip IN ('instrument', 'accesoriu')),
+    stoc INT NOT NULL CHECK (stoc >= 0),
+    id_categorie INT NOT NULL REFERENCES CATEGORIE(id_categorie)
+);
+
+-- Tabela CLIENT
+
+CREATE TABLE CLIENT (
+    id_client INT DEFAULT seq_id_client.nextval PRIMARY KEY,
+    nume VARCHAR2(30) NOT NULL,
+    prenume VARCHAR2(50) NOT NULL,
+    email VARCHAR2(100) UNIQUE NOT NULL,
+    telefon VARCHAR2(15) NOT NULL,
+    adresa VARCHAR2(100)
+);
+
+-- Tabela ANGAJAT
+
+CREATE TABLE ANGAJAT (
+    id_angajat INT DEFAULT seq_id_angajat.nextval PRIMARY KEY,
+    nume VARCHAR2(30) NOT NULL,
+    prenume VARCHAR2(50) NOT NULL,
+    email VARCHAR2(100) UNIQUE NOT NULL,
+    parola VARCHAR2(100) NOT NULL
+);
+
+-- Tabela MANAGER
+
+CREATE TABLE MANAGER (
+    id_angajat INT PRIMARY KEY REFERENCES ANGAJAT(id_angajat),
+    statut VARCHAR2(30) NOT NULL CHECK (statut IN ('standard', 'supervizor', 'director', 'admin')),
+    nr_angajati_subordonati INT DEFAULT 0 CHECK (nr_angajati_subordonati >= 0));
+
+-- Tabela VANZATOR
+
+CREATE TABLE VANZATOR (
+    id_angajat INT PRIMARY KEY REFERENCES ANGAJAT(id_angajat),
+    nivel_experienta VARCHAR2(30) NOT NULL CHECK (nivel_experienta IN ('junior', 'mediu', 'senior')),
+    id_sef INT NOT NULL REFERENCES MANAGER(id_angajat)
+);
+
+-- Tabela PLATA
+
+CREATE TABLE PLATA (
+    id_plata INT DEFAULT seq_id_plata.nextval PRIMARY KEY,
+    data_plata DATE DEFAULT SYSDATE NOT NULL,
+    metoda VARCHAR2(20) NOT NULL CHECK (metoda IN ('cash', 'card', 'transfer')),
+    suma NUMBER(8,2) NOT NULL CHECK (suma > 0)
+);
+
+-- Tabela COMANDA
+
+CREATE TABLE COMANDA (
+    id_comanda INT DEFAULT seq_id_comanda.nextval PRIMARY KEY,
+    id_client INT NOT NULL REFERENCES CLIENT(id_client),
+    id_angajat INT NOT NULL REFERENCES VANZATOR(id_angajat),
+    data_comanda DATE DEFAULT SYSDATE NOT NULL,
+    status VARCHAR2(20) NOT NULL CHECK (status IN ('plasata', 'in pregatire', 'livrata')),
+    id_plata INT REFERENCES PLATA(id_plata)
+);
+
+-- Tabela COMANDA_PRODUS
+
+CREATE TABLE COMANDA_PRODUS (
+    id_comanda INT NOT NULL REFERENCES COMANDA(id_comanda),
+    id_produs INT NOT NULL REFERENCES PRODUS(id_produs),
+    cantitate INT NOT NULL CHECK (cantitate > 0),
+    pret_unitar NUMBER(8,2) NOT NULL CHECK (pret_unitar > 0),
+    PRIMARY KEY (id_comanda, id_produs)
+);
+
+-- Tabela LIVRARE
+
+CREATE TABLE LIVRARE (
+    id_livrare INT DEFAULT seq_id_livrare.nextval PRIMARY KEY,
+    id_comanda INT NOT NULL REFERENCES COMANDA(id_comanda),
+    data_livrare DATE NOT NULL,
+    firma_curierat VARCHAR2(50) NOT NULL,
+    status VARCHAR2(30) NOT NULL CHECK (status IN ('in curs de livrare', 'livrat', 'intarziat'))
+);
+
+-- Tabela APROVIZIONARE
+
+CREATE TABLE APROVIZIONARE (
+    id_aprovizionare INT DEFAULT seq_id_aprovizionare.nextval PRIMARY KEY,
+    data_aprovizionare DATE DEFAULT SYSDATE NOT NULL,
+    id_angajat INT NOT NULL REFERENCES MANAGER(id_angajat)
+);
+
+-- Tabela APROVIZIONARE_PRODUS
+
+CREATE TABLE APROVIZIONARE_PRODUS (
+    id_aprovizionare INT NOT NULL,
+    id_produs INT NOT NULL,
+    id_furnizor INT NOT NULL,
+    cantitate INT NOT NULL CHECK (cantitate > 0),
+    pret_achizitie NUMBER(8,2) NOT NULL CHECK (pret_achizitie > 0),
+    PRIMARY KEY (id_aprovizionare, id_produs, id_furnizor),
+    FOREIGN KEY (id_aprovizionare) REFERENCES APROVIZIONARE(id_aprovizionare),
+    FOREIGN KEY (id_produs) REFERENCES PRODUS(id_produs),
+    FOREIGN KEY (id_furnizor) REFERENCES FURNIZOR(id_furnizor)
+);
+
+-- Tabela FEEDBACK
+
+CREATE TABLE FEEDBACK (
+    id_client INT,
+    id_produs INT,
+    text VARCHAR2(500),
+    rating NUMBER(8,2) NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    PRIMARY KEY (id_client, id_produs),
+    FOREIGN KEY (id_client) REFERENCES CLIENT(id_client),
+    FOREIGN KEY (id_produs) REFERENCES PRODUS(id_produs)
+);
+
+-- 5. Adăugarea unor informații coerente în tabelele create.
+
+-- Tabela CATEGORIE
+
+INSERT INTO CATEGORIE (nume) VALUES ('Instrumente cu coarde');
+INSERT INTO CATEGORIE (nume) VALUES ('Instrumente de suflat');
+INSERT INTO CATEGORIE (nume) VALUES ('Instrumente de percutie');
+INSERT INTO CATEGORIE (nume) VALUES ('Instrumente cu clape');
+INSERT INTO CATEGORIE (nume) VALUES ('Accesorii');
+INSERT INTO CATEGORIE (nume) VALUES ('Amplificatoare');
+INSERT INTO CATEGORIE (nume) VALUES ('Echipamente DJ');
+INSERT INTO CATEGORIE (nume) VALUES ('Microfoane');
+INSERT INTO CATEGORIE (nume) VALUES ('Cabluri si conectoare');
+INSERT INTO CATEGORIE (nume) VALUES ('Studio si inregistrare');
+
+-- Tabela FURNIZOR
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Yamaha', 'contact@yamaha.com', '0211111111', 'Japonia');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Fender', 'sales@fender.com', '0312222222', 'SUA');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Shure', 'info@shure.com', '0745123456', 'SUA');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Pearl', 'drums@pearl.jp', '0723456789', 'Japonia');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Roland', 'support@roland.com', '0751122334', 'Japonia');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Behringer', 'contact@behringer.de', '0765544332', 'Germania');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('AKG', 'service@akg.com', '0788776655', 'Austria');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Ibanez', 'instruments@ibanez.jp', '0703344556', 'Japonia');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Sennheiser', 'sales@sennheiser.de', '0733444555', 'Germania');
+
+INSERT INTO FURNIZOR (nume_firma, email, telefon, tara)
+VALUES ('Casio', 'contact@casio.jp', '0711122334', 'Japonia');
+
+-- Tabela PRODUS
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Chitara electrica Stratocaster', 2200.00, 'instrument', 10, 1);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Set tobe acustice Pearl', 4200.00, 'instrument', 6, 3);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Pian digital Yamaha P-45', 2700.00, 'instrument', 5, 4);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Ukulele soprana', 300.00, 'instrument', 8, 1);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Cajon Meinl', 700.00, 'instrument', 4, 3);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Cablu jack 6.3mm', 45.00, 'accesoriu', 25, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Curea chitara Fender', 95.00, 'accesoriu', 14, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Microfon Shure SM58', 550.00, 'accesoriu', 12, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Suport clape pliabil', 180.00, 'accesoriu', 7, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Tuner cromatic pentru chitara', 85.00, 'accesoriu', 19, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Toba mare de concert', 1300.00, 'instrument', 3,  3);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Clarinete Yamaha', 1600.00, 'instrument', 4, 2);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Flaut transversal', 1100.00, 'instrument', 5, 2);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Chitara bass Ibanez', 2100.00, 'instrument', 6, 1);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Amplificator Behringer', 870.00, 'accesoriu', 9, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Chitara acustica Yamaha F310', 900.00, 'instrument', 12, 1);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Cablu XLR - XLR 3m', 65.00, 'accesoriu', 30, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Baterii 9V pentru pedale', 30.00, 'accesoriu', 50, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Pedala sustain Roland DP-10', 180.00, 'accesoriu', 6, 5);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Mixere DJ Behringer Xenyx', 950.00, 'accesoriu', 7, 6);
+
+INSERT INTO PRODUS (nume, pret, tip, stoc, id_categorie)
+VALUES ('Panou antifonare vocala', 330.00, 'accesoriu', 5, 10);
+
+-- Tabela CLIENT
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Popescu', 'Andrei', 'andrei.popescu@gmail.com', '0712345678', 'Str. Lalelelor nr. 10, București');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Ionescu', 'Maria', 'maria.ionescu@yahoo.com', '0722334455', 'Bd. Unirii nr. 45, Cluj-Napoca');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Georgescu', 'Alexandru', 'alexg@outlook.com', '0733556677', 'Str. Libertății nr. 12, Timișoara');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Dumitrescu', 'Bianca', 'b.dumitrescu@mail.com', '0744001122', 'Str. Vasile Alecsandri nr. 21, Iași');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Stoica', 'Cristina', 'stoica.cristina@gmail.com', '0766554433', 'Calea Victoriei nr. 5, București');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Radu', 'Mihai', 'mihairadu@ymail.com', '0755123456', 'Str. Traian nr. 34, Brașov');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Lazăr', 'Daria', 'daria.lazar@gmail.com', '0777888999', 'Bd. 1 Decembrie nr. 100, Oradea');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Pop', 'Ioana', 'ioana.pop@yahoo.com', '0722003344', 'Str. Florilor nr. 7, Sibiu');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Petrescu', 'Robert', 'robert.petrescu@gmail.com', '0733666789', 'Bd. Republicii nr. 56, Pitești');
+
+INSERT INTO CLIENT (nume, prenume, email, telefon, adresa)
+VALUES ('Moldovan', 'Elena', 'elena.moldovan@mail.com', '0711888777', 'Str. Mihai Viteazu nr. 99, Galați');
+
+-- Tabela ANGAJAT
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Iliescu', 'Daniel', 'daniel.iliescu@magazinmuzical.ro', 'parola123');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Mihaila', 'Roxana', 'roxana.mihaila@magazinmuzical.ro', 'muzica456');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Dima', 'Cristian', 'cristian.dima@magazinmuzical.ro', 'adminpass');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Grigore', 'Oana', 'oana.grigore@magazinmuzical.ro', 'managerpass');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Tudor', 'Alex', 'alex.tudor@magazinmuzical.ro', 'v123456');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Voicu', 'Raluca', 'raluca.voicu@magazinmuzical.ro', 'rpass123');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Enache', 'George', 'george.enache@magazinmuzical.ro', 'geopass');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Nistor', 'Madalina', 'madalina.nistor@magazinmuzical.ro', 'madapass');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Iancu', 'Daria', 'daria.iancu@magazinmuzical.ro', 'daria456');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Cojocaru', 'Rares', 'rares.cojocaru@magazinmuzical.ro', 'raresadmin');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Dragomir', 'Andreea', 'andreea.dragomir@magazinmuzical.ro', 'andreea2025');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Marin', 'Cosmin', 'cosmin.marin@magazinmuzical.ro', 'cosmin123');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Barbu', 'Lavinia', 'lavinia.barbu@magazinmuzical.ro', 'lav!2025');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Zamfir', 'Iulian', 'iulian.zamfir@magazinmuzical.ro', 'iulZam89');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Matei', 'Otilia', 'otilia.matei@magazinmuzical.ro', 'otilia#12');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Nedelea', 'Sebastian', 'sebastian.nedelea@magazinmuzical.ro', 'nede_seb@1');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Cojoc', 'Ana', 'ana.cojoc@magazinmuzical.ro', 'anaCJk!23');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Rotaru', 'Marius', 'marius.rotaru@magazinmuzical.ro', 'rotaru321');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Preda', 'Irina', 'irina.preda@magazinmuzical.ro', 'irinaPreda%');
+
+INSERT INTO ANGAJAT (nume, prenume, email, parola)
+VALUES ('Enescu', 'Paul', 'paul.enescu@magazinmuzical.ro', 'paul2025#');
+
+-- Tabela MANAGER
+
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (1, 'standard', 1);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (3, 'supervizor', 2);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (5, 'director', 1);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (7, 'standard', 1);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (9, 'admin', 0);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (11, 'standard', 1);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (12, 'supervizor', 1);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (13, 'standard', 1);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (14, 'director', 2);
+INSERT INTO MANAGER (id_angajat, statut, nr_angajati_subordonati) VALUES (15, 'admin', 0);
+
+-- Tabela VANZATOR
+
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (2, 'junior', 1);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (4, 'mediu', 3);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (6, 'senior', 5);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (8, 'mediu', 7);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (10, 'junior', 3);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (16, 'junior', 14);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (17, 'mediu', 11);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (18, 'junior', 12);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (19, 'senior', 14);
+INSERT INTO VANZATOR (id_angajat, nivel_experienta, id_sef) VALUES (20, 'mediu', 13);
+
+-- Tabela PLATA
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-04-25', 'YYYY-MM-DD'), 'card', 2290.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2024-12-26', 'YYYY-MM-DD'), 'cash', 2700.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-01-05', 'YYYY-MM-DD'), 'transfer', 730.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-05-22', 'YYYY-MM-DD'), 'card', 4200.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-05-28', 'YYYY-MM-DD'), 'cash', 190.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-05-20', 'YYYY-MM-DD'), 'card', 1300.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2023-09-02', 'YYYY-MM-DD'), 'transfer', 1800.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2024-07-18', 'YYYY-MM-DD'), 'card', 300.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-03-30', 'YYYY-MM-DD'), 'cash', 85.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-02-14', 'YYYY-MM-DD'), 'transfer', 1600.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-05-25', 'YYYY-MM-DD'), 'card', 245.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-05-25', 'YYYY-MM-DD'), 'card', 180.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2023-06-12', 'YYYY-MM-DD'), 'card', 1280.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2024-10-01', 'YYYY-MM-DD'), 'card', 900.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2024-12-09', 'YYYY-MM-DD'), 'card', 2100.00);
+
+INSERT INTO PLATA (data_plata, metoda, suma)
+VALUES (TO_DATE('2025-12-27', 'YYYY-MM-DD'), 'card', 60.00);
+
+-- Tabela COMANDA
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (1, 2, TO_DATE('2025-04-25', 'YYYY-MM-DD'),  'livrata', 1);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (1, 4, TO_DATE('2024-12-21', 'YYYY-MM-DD'), 'livrata', 2);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (4, 6, TO_DATE('2025-01-05', 'YYYY-MM-DD'), 'livrata', 3);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (2, 8, TO_DATE('2025-05-22', 'YYYY-MM-DD'), 'in pregatire', 4);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (2, 10, TO_DATE('2025-05-25', 'YYYY-MM-DD'), 'plasata', 5);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (6, 6, TO_DATE('2025-05-20', 'YYYY-MM-DD'), 'in pregatire', 6);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (3, 4, TO_DATE('2023-09-01', 'YYYY-MM-DD'), 'livrata', 7);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (7, 2, TO_DATE('2024-07-18', 'YYYY-MM-DD'), 'livrata', 8);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (4, 16, TO_DATE('2025-03-21', 'YYYY-MM-DD'), 'livrata', 9);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (5, 17, TO_DATE('2025-02-14', 'YYYY-MM-DD'), 'livrata', 10);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (8, 18, TO_DATE('2025-05-23', 'YYYY-MM-DD'), 'plasata', 11);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (5, 17, TO_DATE('2025-05-06', 'YYYY-MM-DD'), 'in pregatire', 12);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (9, 19, TO_DATE('2023-06-12', 'YYYY-MM-DD'), 'livrata', 13);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (10, 20, TO_DATE('2024-10-01', 'YYYY-MM-DD'), 'livrata', 14);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (7, 17, TO_DATE('2024-12-08', 'YYYY-MM-DD'), 'livrata', 15);
+
+INSERT INTO COMANDA (id_client, id_angajat, data_comanda, status, id_plata)
+VALUES (8, 8, TO_DATE('2025-12-27', 'YYYY-MM-DD'), 'plasata', 16);
+
+-- Tabela COMANDA_PRODUS
+
+INSERT INTO COMANDA_PRODUS VALUES (1, 1, 1, 2200.00);
+INSERT INTO COMANDA_PRODUS VALUES (1, 6, 2, 45.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (2, 3, 1, 2700.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (3, 8, 1, 550.00);
+INSERT INTO COMANDA_PRODUS VALUES (3, 9, 1, 180.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (4, 2, 1, 4200.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (5, 7, 2, 95.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (6, 11, 1, 1300.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (7, 5, 1, 700.00);
+INSERT INTO COMANDA_PRODUS VALUES (7, 13, 1, 1100.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (8, 4, 1, 300.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (9, 10, 1, 85.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (10, 12, 1, 1600.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (11, 17, 1, 65.00);
+INSERT INTO COMANDA_PRODUS VALUES (11, 18, 2, 90.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (12, 19, 1, 180.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (13, 20, 1, 950.00);
+INSERT INTO COMANDA_PRODUS VALUES (13, 21, 1, 330.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (14, 16, 1, 900.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (15, 14, 1, 2100.00);
+
+INSERT INTO COMANDA_PRODUS VALUES (16, 18, 2, 30.00);
+
+-- Tabela LIVRARE
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (1, TO_DATE('2025-04-27', 'YYYY-MM-DD'), 'Fan Courier', 'intarziat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (2, TO_DATE('2024-12-22', 'YYYY-MM-DD'), 'Fan Courier', 'intarziat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (3, TO_DATE('2025-01-06', 'YYYY-MM-DD'), 'Sameday', 'livrat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (6, TO_DATE('2025-05-25', 'YYYY-MM-DD'), 'Sameday', 'in curs de livrare');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (7, TO_DATE('2023-09-03', 'YYYY-MM-DD'), 'Cargus', 'intarziat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (8, TO_DATE('2024-07-19', 'YYYY-MM-DD'), 'Fan Courier', 'livrat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (9, TO_DATE('2025-03-24', 'YYYY-MM-DD'), 'Cargus', 'intarziat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (10, TO_DATE('2025-02-15', 'YYYY-MM-DD'), 'DPD', 'livrat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (12, TO_DATE('2025-05-25', 'YYYY-MM-DD'), 'DPD', 'in curs de livrare');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (13, TO_DATE('2023-06-13', 'YYYY-MM-DD'), 'Fan Courier', 'livrat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (14, TO_DATE('2024-10-02', 'YYYY-MM-DD'), 'Cargus', 'livrat');
+
+INSERT INTO LIVRARE (id_comanda, data_livrare, firma_curierat, status)
+VALUES (15, TO_DATE('2024-12-15', 'YYYY-MM-DD'), 'DPD', 'intarziat');
+
+-- Tabela APROVIZIONARE
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2023-01-10', 'YYYY-MM-DD'), 7);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2023-03-15', 'YYYY-MM-DD'), 3);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2023-07-22', 'YYYY-MM-DD'), 5);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2023-11-10', 'YYYY-MM-DD'), 5);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2024-01-10', 'YYYY-MM-DD'), 1);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2024-04-05', 'YYYY-MM-DD'), 9);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2024-07-11', 'YYYY-MM-DD'), 1);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2024-09-15', 'YYYY-MM-DD'), 11);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2024-11-30', 'YYYY-MM-DD'), 12);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2025-01-18', 'YYYY-MM-DD'), 13);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2025-03-04', 'YYYY-MM-DD'), 9);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2025-04-22', 'YYYY-MM-DD'), 15);
+
+INSERT INTO APROVIZIONARE (data_aprovizionare, id_angajat)
+VALUES (TO_DATE('2025-05-01', 'YYYY-MM-DD'), 14);
+
+-- Tabela APROVIZIONARE_PRODUS
+
+INSERT INTO APROVIZIONARE_PRODUS VALUES (1, 1, 2, 10, 1800.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (1, 6, 6, 30, 35.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (2, 2, 4, 5, 3500.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (3, 3, 1, 3, 2300.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (4, 10, 7, 40, 30.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (5, 5, 6, 8, 580.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (6, 9, 9, 10, 120.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (7, 8, 3, 6, 420.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (8, 7, 2, 5, 60.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (9, 4, 8, 12, 250.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (11, 11, 4, 5, 1000.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (12, 13, 5, 4, 850.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (13, 15, 6, 6, 700.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (13, 16, 1, 2, 750.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (13, 21, 6, 4, 400.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (13, 19, 5, 7, 100.00);
+INSERT INTO APROVIZIONARE_PRODUS VALUES (13, 14, 8, 3, 1500.00);
+
+-- Tabela FEEDBACK
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (1, 1, 'Sunt extrem de mulțumit de chitara primită, are un sunet clar și un design superb.', 4.8);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (1, 6, 'Cablul e de calitate, dar conectorii par cam fragili.', 3.8);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (1, 3, 'Pianul Yamaha e fantastic, exact ce aveam nevoie pentru studioul meu!', 5.0);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (4, 8, 'Microfonul este ok, dar am avut așteptări mai mari pentru prețul plătit.', 3.9);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (4, 9, 'Suportul de clape este stabil și ușor de ajustat.', 4.3);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (2, 2, 'Tobele sună foarte bine, dar mi-ar fi plăcut o husă inclusă.', 4.2);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (2, 7, 'Cureaua Fender e comodă și pare durabilă.', 4.4);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (6, 11, 'Toba are o rezonanță incredibilă. Sună impecabil live!', 4.9);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (3, 5, 'Cajonul este de calitate bună, perfect pentru percuție ușoară.', 4.6);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (3, 13, 'Flautul are un sunet curat și este ușor de folosit chiar și pentru începători.', 4.8);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (7, 4, 'Foarte încântată de ukulele! A venit bine ambalată și sună minunat.', 4.7);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (4, 10, 'Tunerul funcționează perfect, util și precis.', 4.5);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (5, 12, 'Clarinet de calitate superioară, cu o intonație precisă și un sunet cald. Ideal pentru orchestre de nivel mediu și avansat.', 4.7);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (8, 17, 'Foarte util în studio, fără zgomot de fond. Conectorii sunt solizi.', 4.5);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (8, 18, 'Durată decentă pentru pedale de efect, dar se descarcă mai repede decât mă așteptam.', 3.9);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (5, 19, 'Răspuns excelent și senzație autentică, se potrivește perfect cu clapele mele.', 4.8);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (9, 20, 'Ideal pentru setup-uri mici. Ușor de folosit, dar EQ-ul putea fi mai fin.', 4.2);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (9, 21, 'Atenuează bine ecoul, dar suportul e cam instabil. Totuși, își face treaba.', 4.0);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (10, 16, 'Sunet cald și echilibrat, perfectă pentru începători și sesiuni acustice relaxante.', 4.6);
+
+INSERT INTO FEEDBACK (id_client, id_produs, text, rating)
+VALUES (7, 14, 'Bass-ul Ibanez se simte solid, cu un sunet adânc și echilibrat.', 4.7);
+
+-- 6
+-- Definiți un subprogram stocat independent care să realizeze o analiză financiară a comenzilor unui client,
+-- identificat prin ID-ul său. În logica de procesare, utilizați obligatoriu trei tipuri de colecții: un vector (Varray)
+-- pentru a filtra statusurile comenzilor acceptate (ex: 'livrata', 'in pregatire'), un tablou imbricat (Nested Table)
+-- pentru a colecta lista identificatorilor de comenzi eligibile și un tablou indexat (Associative Array) pentru a asocia
+-- fiecărei comenzi valoarea sa totală calculată. Procedura va afișa un raport detaliat al sumelor per comandă.
+
+CREATE OR REPLACE PROCEDURE analiza_client_muzical (p_id_client IN CLIENT.id_client%TYPE) IS
+    TYPE t_statusuri IS VARRAY(3) OF VARCHAR2(20);
+    TYPE t_lista_comenzi IS TABLE OF COMANDA.id_comanda%TYPE;
+    TYPE t_valori IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+
+    v_statusuri_ok t_statusuri := t_statusuri('livrata', 'in pregatire');
+    v_comenzi      t_lista_comenzi := t_lista_comenzi();
+    v_mapare_pret  t_valori;
+
+    v_nume_client     CLIENT.nume%TYPE;
+    v_prenume_client  CLIENT.prenume%TYPE;
+    v_total_cmd       NUMBER;
+    v_idx             PLS_INTEGER;
+
+BEGIN
+    SELECT nume, prenume
+    INTO v_nume_client, v_prenume_client
+    FROM CLIENT
+    WHERE id_client = p_id_client;
+
+    DBMS_OUTPUT.PUT_LINE('Analiza financiara pentru clientul: ' || v_nume_client || ' ' || v_prenume_client);
+
+    FOR r IN (SELECT id_comanda, status FROM COMANDA WHERE id_client = p_id_client) LOOP
+        FOR i IN 1..v_statusuri_ok.COUNT LOOP
+            IF r.status = v_statusuri_ok(i) THEN
+                v_comenzi.EXTEND;
+                v_comenzi(v_comenzi.LAST) := r.id_comanda;
+            END IF;
+        END LOOP;
+    END LOOP;
+
+    IF v_comenzi.COUNT > 0 THEN
+        FOR i IN 1..v_comenzi.COUNT LOOP
+            SELECT SUM(cantitate * pret_unitar)
+            INTO v_total_cmd
+            FROM COMANDA_PRODUS
+            WHERE id_comanda = v_comenzi(i);
+
+            v_mapare_pret(v_comenzi(i)) := v_total_cmd;
+        END LOOP;
+
+        DBMS_OUTPUT.PUT_LINE('Raport Comenzi:');
+        v_idx := v_mapare_pret.FIRST;
+
+        WHILE v_idx IS NOT NULL LOOP
+            DBMS_OUTPUT.PUT_LINE('Comanda ' || v_idx || ' are valoarea: ' || v_mapare_pret(v_idx) || ' RON');
+            v_idx := v_mapare_pret.NEXT(v_idx);
+        END LOOP;
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Clientul nu are comenzi valide.');
+    END IF;
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Clientul nu exista!');
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Eroare: ' || SQLERRM);
+END;
+/
+
+-- testare
+
+BEGIN
+    analiza_client_muzical(1);
+END;
+/
+
+-- 7
+-- Formulați un raport al stocurilor grupate pe categorii. Soluția va utiliza două tipuri diferite de cursoare:
+-- un cursor implicit (definit la nivelul instrucțiunii FOR) pentru a itera prin lista de categorii
+-- și un cursor explicit parametrizat pentru a extrage produsele specifice fiecărei categorii.
+-- Cel de-al doilea cursor va fi dependent de primul, primind ca parametru ID-ul categoriei curente.
+-- Se va afișa numele categoriei urmat de lista produselor, prețul și stocul acestora.
+
+CREATE OR REPLACE PROCEDURE raport_produse_pe_categorii IS
+    CURSOR c_produse (p_id_cat NUMBER) IS
+        SELECT nume, pret, stoc
+        FROM PRODUS
+        WHERE id_categorie = p_id_cat;
+
+    v_produs c_produse%ROWTYPE;
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('RAPORT STOCURI PE CATEGORII:');
+    FOR r_categorie IN (SELECT id_categorie, nume FROM CATEGORIE) LOOP
+
+        DBMS_OUTPUT.PUT_LINE('Categoria: ' || r_categorie.nume);
+
+        OPEN c_produse(r_categorie.id_categorie);
+
+        LOOP
+            FETCH c_produse INTO v_produs;
+            EXIT WHEN c_produse%NOTFOUND;
+
+            DBMS_OUTPUT.PUT_LINE('      Produs: ' || v_produs.nume ||
+                                 ' | Pret: ' || v_produs.pret ||
+                                 ' | Stoc: ' || v_produs.stoc);
+        END LOOP;
+
+        CLOSE c_produse;
+
+    END LOOP;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Eroare: ' || SQLERRM);
+        IF c_produse%ISOPEN THEN
+            CLOSE c_produse;
+        END IF;
+END;
+/
+
+-- testare
+
+BEGIN
+    raport_produse_pe_categorii;
+END;
+/
+
+-- 8
+-- Definiți un subprogram stocat independent de tip funcție care să returneze prețul unitar plătit de un client
+-- pentru un anumit produs, ambii fiind specificați prin ID-urile lor. Funcția va utiliza o singură comandă SQL
+-- care realizează o joncțiune între 3 tabele (CLIENT, COMANDA, COMANDA_PRODUS).
+-- Se vor trata obligatoriu excepțiile predefinite: NO_DATA_FOUND (cazul în care nu există o achiziție pentru combinația
+-- client-produs dată) și TOO_MANY_ROWS (cazul în care clientul a achiziționat produsul respectiv în mai multe comenzi
+-- distincte), funcția returnând coduri de eroare specifice (-1, respectiv -2) pentru a fi interpretate la apel.
+
+CREATE OR REPLACE FUNCTION verifica_pret_achizitie (
+    p_id_client IN NUMBER,
+    p_id_produs IN NUMBER
+) RETURN NUMBER IS
+
+    v_pret_platit NUMBER;
+
+BEGIN
+    SELECT cp.pret_unitar
+    INTO v_pret_platit
+    FROM CLIENT c
+    JOIN COMANDA cmd ON c.id_client = cmd.id_client
+    JOIN COMANDA_PRODUS cp ON cmd.id_comanda = cp.id_comanda
+    WHERE c.id_client = p_id_client
+      AND cp.id_produs = p_id_produs;
+
+    RETURN v_pret_platit;
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RETURN -1; -- Nu a cumparat
+    WHEN TOO_MANY_ROWS THEN
+        RETURN -2; -- A cumparat de mai multe ori (si pretul poate diferi)
+    WHEN OTHERS THEN
+        RETURN -3; -- Alta eroare
+END;
+/
+
+-- testare
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Pret Achitat: ' || verifica_pret_achizitie(1, 1));
+    DBMS_OUTPUT.PUT_LINE('Cod Eroare Too Many Rows: ' || verifica_pret_achizitie(8, 18));
+    DBMS_OUTPUT.PUT_LINE('Cod Eroare No Data Found: ' || verifica_pret_achizitie(5, 999));
+END;
+/
+
+-- 9
+-- Verificați eligibilitatea unui client pentru un bonus de fidelitate, pe baza achizițiilor dintr-o categorie specifică.
+-- Procedura va primi ca parametri ID-ul clientului și ID-ul categoriei și va utiliza o interogare complexă ce unește 5 tabele
+-- (CLIENT, COMANDA, COMANDA_PRODUS, PRODUS, CATEGORIE) pentru a calcula suma totală cheltuită.
+-- Definiți și tratați două excepții proprii: una declanșată dacă suma cheltuită este sub un prag prestabilit
+-- (ex: 1000 RON) și alta declanșată dacă categoria selectată face parte dintr-o listă de excludere (ex: 'Accesorii'),
+-- afișând mesaje corespunzătoare pentru fiecare caz de refuz.
+
+CREATE OR REPLACE PROCEDURE verificare_bonus_fidelitate (
+    p_id_client IN NUMBER,
+    p_id_cat    IN NUMBER
+) IS
+    e_suma_insuficienta    EXCEPTION;
+    e_categorie_interzisa  EXCEPTION;
+
+    v_total_cheltuit NUMBER := 0;
+    v_nume_client    VARCHAR2(50);
+    v_prenume_client    VARCHAR2(50);
+    v_nume_cat       VARCHAR2(50);
+
+    c_prag_bonus       CONSTANT NUMBER := 1000;
+    c_id_cat_interzisa CONSTANT NUMBER := 5; --  Accesorii
+
+BEGIN
+    BEGIN
+        SELECT nume, prenume INTO v_nume_client, v_prenume_client FROM CLIENT WHERE id_client = p_id_client;
+        SELECT nume INTO v_nume_cat FROM CATEGORIE WHERE id_categorie = p_id_cat;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            DBMS_OUTPUT.PUT_LINE('ID Client sau Categorie invalid.');
+            RETURN;
+    END;
+
+    IF p_id_cat = c_id_cat_interzisa THEN
+        RAISE e_categorie_interzisa;
+    END IF;
+
+    SELECT NVL(SUM(cp.cantitate * cp.pret_unitar), 0)
+    INTO v_total_cheltuit
+    FROM CLIENT c
+    JOIN COMANDA cmd ON c.id_client = cmd.id_client
+    JOIN COMANDA_PRODUS cp ON cmd.id_comanda = cp.id_comanda
+    JOIN PRODUS p ON cp.id_produs = p.id_produs
+    JOIN CATEGORIE cat ON p.id_categorie = cat.id_categorie
+    WHERE c.id_client = p_id_client AND cat.id_categorie = p_id_cat;
+
+    DBMS_OUTPUT.PUT_LINE('Total cheltuit pe aceasta categorie: ' || v_total_cheltuit || ' RON.');
+
+    IF v_total_cheltuit < c_prag_bonus THEN
+        RAISE e_suma_insuficienta;
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('REZULTAT: FELICITARI! Voucher emis.');
+    END IF;
+
+EXCEPTION
+    WHEN e_categorie_interzisa THEN
+        DBMS_OUTPUT.PUT_LINE('REZULTAT: REFUZAT. Categoria selectata nu participa la promotii.');
+
+    WHEN e_suma_insuficienta THEN
+        DBMS_OUTPUT.PUT_LINE('REZULTAT: REFUZAT. Suma este sub pragul de ' || c_prag_bonus || ' RON.');
+
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('EROARE NEPREVAZUTA: ' || SQLERRM);
+END;
+/
+
+-- testare
+
+BEGIN
+    verificare_bonus_fidelitate(1, 5);
+    verificare_bonus_fidelitate(5, 2);
+    verificare_bonus_fidelitate(9, 6);
+END;
+/
+
+-- 10
+-- Definiți un trigger LMD la nivel de comandă care să se declanșeze înainte de orice operație de ștergere (DELETE)
+-- asupra tabelei PRODUS. Trigger-ul va împiedica ștergerea datelor, aruncând o eroare personalizată,
+-- pentru a proteja stocul magazinului de ștergeri accidentale.
+
+CREATE OR REPLACE TRIGGER trg_securitate_stergere_produs
+BEFORE DELETE ON PRODUS
+BEGIN
+    IF USER != 'ADMIN' THEN
+        RAISE_APPLICATION_ERROR(-20001, 'ACCES REFUZAT: Nu aveti voie sa stergeti produse din baza de date!');
+    END IF;
+END;
+/
+
+-- testare
+
+DELETE FROM PRODUS WHERE id_produs = 1;
+
+ALTER TRIGGER trg_securitate_stergere_produs DISABLE;
+
+-- 11
+-- Definiți un trigger LMD la nivel de linie care să se declanșeze înaintea actualizării prețului (UPDATE) în tabela PRODUS.
+-- Trigger-ul va verifica dacă noul preț (:NEW.pret) este mai mare cu peste 20% față de vechiul preț (:OLD.pret).
+-- În caz afirmativ, modificarea va fi blocată printr-o eroare, pentru a preveni erorile de operare sau scumpirile excesive.
+
+CREATE OR REPLACE TRIGGER trg_verificare_marire_pret
+BEFORE UPDATE OF pret ON PRODUS
+FOR EACH ROW
+BEGIN
+    IF :NEW.pret > :OLD.pret * 1.2 THEN
+        RAISE_APPLICATION_ERROR(-20002,
+            'EROARE: Nu puteti mari pretul cu mai mult de 20% dintr-odata! ' ||
+            'Pret vechi: ' || :OLD.pret || ', Pret propus: ' || :NEW.pret);
+    END IF;
+END;
+/
+
+-- testare
+
+UPDATE PRODUS SET pret = pret * 1.1 WHERE id_produs = 1;
+
+UPDATE PRODUS SET pret = pret * 2 WHERE id_produs = 1;
+
+ROLLBACK;
+
+ALTER TRIGGER trg_verificare_marire_pret DISABLE;
+
+-- 12
+-- Definiți un trigger de tip LDD care să se declanșeze înaintea oricărei instrucțiuni de ștergere a unui tabel (DROP TABLE).
+-- Trigger-ul va bloca acțiunea și va afișa un mesaj de avertizare, protejând astfel structura bazei de date
+-- împotriva ștergerilor accidentale.
+
+CREATE OR REPLACE TRIGGER trg_blocare_drop_table
+BEFORE DROP ON SCHEMA
+BEGIN
+    IF ORA_DICT_OBJ_TYPE = 'TABLE' THEN
+        RAISE_APPLICATION_ERROR(-20003,
+            'ALERTA DE SECURITATE: Nu aveti voie sa stergeti tabele (' || ORA_DICT_OBJ_NAME || ') din aceasta schema!');
+    END IF;
+END;
+/
+
+-- testare
+
+CREATE TABLE test_trigger (id number);
+
+DROP TABLE test_trigger;
+
+-- ALTER TRIGGER trg_blocare_drop_table DISABLE;
+
+-- 13
+-- Administratorul magazinului are nevoie de o soluție centralizată (un pachet PL/SQL) pentru gestiunea rapidă
+-- a inventarului de produse. Pachetul trebuie să permită:
+-- 1. Identificarea rapidă a stocului disponibil pentru un produs.
+-- 2. Calcularea valorii totale a mărfii existente în stoc pentru un anumit produs (preț * stoc).
+-- 3. Actualizarea prețului unui produs (de exemplu, în cazul inflației), în limita triggerului de 20% de adineauri.
+-- 4. Afișarea tuturor detaliilor tehnice ale unui produs într-un format standardizat.
+-- 5. Pachetul va defini două tipuri de date proprii: un tip înregistrare (RECORD) pentru a stoca datele unui produs
+--    și un tip tablou indexat pentru a gestiona liste de prețuri.
+
+CREATE OR REPLACE PACKAGE pkg_gestiune_produse AS
+    TYPE t_info_produs IS RECORD (
+        v_nume  PRODUS.nume%TYPE,
+        v_pret  PRODUS.pret%TYPE,
+        v_stoc  PRODUS.stoc%TYPE
+    );
+    TYPE t_lista_numere IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+
+    FUNCTION f_stoc_disponibil(p_id_produs INT) RETURN NUMBER;
+    FUNCTION f_valoare_totala(p_id_produs INT) RETURN NUMBER;
+
+    PROCEDURE p_actualizeaza_pret(p_id_produs INT, p_pret_nou NUMBER);
+    PROCEDURE p_detalii_produs(p_id_produs INT);
+
+END pkg_gestiune_produse;
+/
+
+CREATE OR REPLACE PACKAGE BODY pkg_gestiune_produse AS
+    FUNCTION f_stoc_disponibil(p_id_produs INT) RETURN NUMBER IS
+        v_stoc NUMBER;
+    BEGIN
+        SELECT stoc INTO v_stoc
+        FROM PRODUS
+        WHERE id_produs = p_id_produs;
+
+        RETURN v_stoc;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RETURN 0;
+    END f_stoc_disponibil;
+
+    FUNCTION f_valoare_totala(p_id_produs INT) RETURN NUMBER IS
+        v_valoare NUMBER;
+    BEGIN
+        SELECT pret * stoc INTO v_valoare
+        FROM PRODUS
+        WHERE id_produs = p_id_produs;
+
+        RETURN v_valoare;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RETURN 0;
+    END f_valoare_totala;
+
+    PROCEDURE p_actualizeaza_pret(p_id_produs INT, p_pret_nou NUMBER) IS
+    BEGIN
+        UPDATE PRODUS
+        SET pret = p_pret_nou
+        WHERE id_produs = p_id_produs;
+
+        IF SQL%ROWCOUNT = 0 THEN
+            DBMS_OUTPUT.PUT_LINE('Produsul cu ID ' || p_id_produs || ' nu exista.');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('Pret actualizat cu succes.');
+        END IF;
+    END p_actualizeaza_pret;
+
+    PROCEDURE p_detalii_produs(p_id_produs INT) IS
+        v_rec_produs t_info_produs;
+    BEGIN
+        SELECT nume, pret, stoc
+        INTO v_rec_produs
+        FROM PRODUS
+        WHERE id_produs = p_id_produs;
+
+        DBMS_OUTPUT.PUT_LINE('Detalii Produs ' || p_id_produs);
+        DBMS_OUTPUT.PUT_LINE('Nume: ' || v_rec_produs.v_nume);
+        DBMS_OUTPUT.PUT_LINE('Pret: ' || v_rec_produs.v_pret || ' RON');
+        DBMS_OUTPUT.PUT_LINE('Stoc: ' || v_rec_produs.v_stoc || ' buc.');
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            DBMS_OUTPUT.PUT_LINE('Produsul nu a fost gasit in baza de date.');
+    END p_detalii_produs;
+
+END pkg_gestiune_produse;
+/
+
+-- testare
+
+BEGIN
+    pkg_gestiune_produse.p_detalii_produs(1);
+
+    DBMS_OUTPUT.PUT_LINE('Stoc curent: ' || pkg_gestiune_produse.f_stoc_disponibil(1));
+    DBMS_OUTPUT.PUT_LINE('Valoare totala stoc: ' || pkg_gestiune_produse.f_valoare_totala(1) || ' RON');
+
+    pkg_gestiune_produse.p_actualizeaza_pret(1, 2000);
+    ROLLBACK;
+END;
+/
